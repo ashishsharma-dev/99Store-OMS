@@ -14,7 +14,27 @@ export interface SendEmailOtpOptions {
   fromEmail?: string;
 }
 
+export function parseEmailList(input: string | string[]): string[] {
+  const raw = Array.isArray(input) ? input : String(input || '').split(/[,;\n]+/);
+  const unique = new Set<string>();
+  for (const entry of raw) {
+    const cleaned = String(entry || '').trim().toLowerCase();
+    if (cleaned && cleaned.includes('@')) {
+      unique.add(cleaned);
+    }
+  }
+  return Array.from(unique);
+}
+
 export function maskEmail(email: string): string {
+  const list = parseEmailList(email);
+  if (list.length > 1) {
+    return list.map(maskSingleEmail).join(', ');
+  }
+  return maskSingleEmail(list[0] || email);
+}
+
+function maskSingleEmail(email: string): string {
   if (!email || !email.includes('@')) return email || '';
   const [user, domain] = email.split('@');
   if (user.length <= 2) {
@@ -26,7 +46,7 @@ export function maskEmail(email: string): string {
 }
 
 export async function sendLoginEmailOtp(
-  toEmail: string,
+  toEmail: string | string[],
   otp: string,
   options?: SendEmailOtpOptions
 ): Promise<SendEmailOtpResult> {
@@ -38,11 +58,11 @@ export async function sendLoginEmailOtp(
     };
   }
 
-  const cleanEmail = toEmail?.trim().toLowerCase();
-  if (!cleanEmail || !cleanEmail.includes('@')) {
+  const cleanEmails = parseEmailList(toEmail);
+  if (cleanEmails.length === 0) {
     return {
       success: false,
-      error: `Invalid destination email address: '${toEmail}'`,
+      error: `Invalid destination email address: '${Array.isArray(toEmail) ? toEmail.join(', ') : toEmail}'`,
     };
   }
 
@@ -106,7 +126,7 @@ export async function sendLoginEmailOtp(
 </html>
 `;
 
-  try {
+  const dispatchTo = async (recipients: string[]) => {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
@@ -115,7 +135,7 @@ export async function sendLoginEmailOtp(
       },
       body: JSON.stringify({
         from: fromAddress,
-        to: [cleanEmail],
+        to: recipients,
         subject: `🔐 ${otp} is your 99Store OMS verification code`,
         html: htmlContent,
         text: `Your 99Store OMS verification code is: ${otp}. It expires in 5 minutes. Do not share this code.`,
@@ -123,10 +143,28 @@ export async function sendLoginEmailOtp(
     });
 
     const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, statusText: res.statusText, data };
+  };
 
-    if (!res.ok) {
-      const errMsg = data.message || data.error || `HTTP ${res.status} ${res.statusText}`;
-      console.warn(`[RESEND] Failed to send email OTP to ${cleanEmail}: ${errMsg}`);
+  try {
+    let result = await dispatchTo(cleanEmails);
+
+    // If Resend sandbox (onboarding@resend.dev) rejects additional recipients before domain verification,
+    // gracefully fall back to the primary verified account-owner email so login is never blocked.
+    if (
+      !result.ok &&
+      cleanEmails.length > 1 &&
+      fromAddress.toLowerCase().includes('onboarding@resend.dev')
+    ) {
+      console.warn(
+        `[RESEND] Multi-recipient send blocked on onboarding@resend.dev; falling back to primary email ${cleanEmails[0]}`
+      );
+      result = await dispatchTo([cleanEmails[0]]);
+    }
+
+    if (!result.ok) {
+      const errMsg = result.data.message || result.data.error || `HTTP ${result.status} ${result.statusText}`;
+      console.warn(`[RESEND] Failed to send email OTP to ${cleanEmails.join(', ')}: ${errMsg}`);
       return {
         success: false,
         error: errMsg,
@@ -135,10 +173,10 @@ export async function sendLoginEmailOtp(
 
     return {
       success: true,
-      id: data.id,
+      id: result.data.id,
     };
   } catch (err: any) {
-    console.error(`[RESEND] Exception sending email OTP to ${cleanEmail}:`, err);
+    console.error(`[RESEND] Exception sending email OTP to ${cleanEmails.join(', ')}:`, err);
     return {
       success: false,
       error: err.message || 'Network error reaching Resend email service',

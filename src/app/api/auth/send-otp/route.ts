@@ -39,7 +39,7 @@ export async function POST(request: Request) {
 
     const settings = await db.getSettings();
     const targetPhone = settings.otpWhatsappNumber?.trim();
-    const targetEmail = (settings.adminOtpEmail || process.env.ADMIN_OTP_EMAIL || 'shivaynew66@gmail.com').trim();
+    const targetEmail = (settings.adminOtpEmail || process.env.ADMIN_OTP_EMAIL || 'shivaynew66@gmail.com, somshivay7@gmail.com').trim();
     const activeChannel = requestedChannel || settings.otpDeliveryChannel || 'both';
 
     const cooldownSeconds = getOtpResendCooldownSeconds(user.tempOtpIssuedAt);

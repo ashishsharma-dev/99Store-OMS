@@ -18,7 +18,7 @@ export function applyIntegrationSecrets(settings: SystemSettings): SystemSetting
     walabzApiKey: fromEnv('WALABZ_API_KEY', settings.walabzApiKey),
     resendApiKey: fromEnv('RESEND_API_KEY', settings.resendApiKey),
     resendFromEmail: fromEnv('RESEND_FROM_EMAIL', settings.resendFromEmail || '99Store OMS <onboarding@resend.dev>'),
-    adminOtpEmail: fromEnv('ADMIN_OTP_EMAIL', settings.adminOtpEmail || 'shivaynew66@gmail.com'),
+    adminOtpEmail: fromEnv('ADMIN_OTP_EMAIL', settings.adminOtpEmail || 'shivaynew66@gmail.com, somshivay7@gmail.com'),
     otpDeliveryChannel: (fromEnv('OTP_DELIVERY_CHANNEL', settings.otpDeliveryChannel) as any) || settings.otpDeliveryChannel || 'both',
     dtdcConfig: {
       ...settings.dtdcConfig,
