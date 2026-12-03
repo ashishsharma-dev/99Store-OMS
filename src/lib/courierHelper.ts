@@ -487,9 +487,9 @@ export async function bookCourierShipment(
         payment_type: order.paymentType === 'COD' ? 'cod' : 'prepaid',
         order_amount: order.orderValue,
         package_weight: weightInGrams,
-        package_length: 10,
-        package_breadth: 10,
-        package_height: 10,
+        package_length: 12,
+        package_breadth: 14,
+        package_height: 6,
         request_auto_pickup: "yes",
         service_type: serviceType,
         pickup_vendor_code: vendorCode,
@@ -537,9 +537,10 @@ export async function bookCourierShipment(
         bookingPayload.ServiceType = serviceType;
         bookingPayload.Quantity = 1;
         bookingPayload.Weight = Number(weight);
-        bookingPayload.Length = 10;
-        bookingPayload.Width = 10;
-        bookingPayload.Height = 10;
+        bookingPayload.Length = 12;
+        bookingPayload.Breadth = 14;
+        bookingPayload.Width = 14;
+        bookingPayload.Height = 6;
         bookingPayload.AWBNo = finalAwb;
         bookingPayload.awb_number = finalAwb;
         bookingPayload.awb = finalAwb;
